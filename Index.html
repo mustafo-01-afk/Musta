@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="ky">
+<head>
+  <meta charset="UTF-8" />
+  <title>Аренада аман калуу</title>
+  <style>
+    body {
+      margin: 0;
+      background: #12161f;
+      color: #f4f6fb;
+      font-family: sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 100vh;
+    }
+    canvas {
+      background: #1c2333;
+      border: 2px solid #3b82f6;
+      border-radius: 8px;
+    }
+    .info {
+      margin-bottom: 10px;
+      font-size: 16px;
+    }
+  </style>
+</head>
+<body>
+  <div class="info">Упай: <span id="score">0</span> | WASD же Жебелер менен башкарыңыз</div>
+  <canvas id="game" width="600" height="400"></canvas>
+
+  <script>
+    const canvas = document.getElementById("game");
+    const ctx = canvas.getContext("2d");
+    const scoreEl = document.getElementById("score");
+
+    const player = { x: 300, y: 200, size: 18, speed: 4 };
+    const keys = {};
+    let score = 0;
+    let gameOver = false;
+
+    const obstacles = [
+      { x: 120, y: 80, vx: 2.5, vy: 2, size: 22 },
+      { x: 450, y: 300, vx: -2.2, vy: 2.4, size: 22 },
+      { x: 300, y: 60, vx: 2, vy: -2.2, size: 22 }
+    ];
+
+    let coin = {
+      x: Math.random() * 540 + 30,
+      y: Math.random() * 340 + 30,
+      size: 12
+    };
+
+    window.addEventListener("keydown", (e) => {
+      keys[e.key.toLowerCase()] = true;
+      if (gameOver && e.key.toLowerCase() === "r") {
+        restartGame();
+      }
+    });
+
+    window.addEventListener("keyup", (e) => {
+      keys[e.key.toLowerCase()] = false;
+    });
+
+    function restartGame() {
+      player.x = 300;
+      player.y = 200;
+      score = 0;
+      scoreEl.textContent = score;
+      gameOver = false;
+      loop();
+    }
+
+    function update() {
+      if (keys["w"] || keys["arrowup"]) player.y -= player.speed;
+      if (keys["s"] || keys["arrowdown"]) player.y += player.speed;
+      if (keys["a"] || keys["arrowleft"]) player.x -= player.speed;
+      if (keys["d"] || keys["arrowright"]) player.x += player.speed;
+
+      player.x = Math.max(player.size, Math.min(canvas.width - player.size, player.x));
+      player.y = Math.max(player.size, Math.min(canvas.height - player.size, player.y));
+
+      for (const obs of obstacles) {
+        obs.x += obs.vx;
+        obs.y += obs.vy;
+
+        if (obs.x < obs.size || obs.x > canvas.width - obs.size) obs.vx *= -1;
+        if (obs.y < obs.size || obs.y > canvas.height - obs.size) obs.vy *= -1;
+
+        const dx = player.x - obs.x;
+        const dy = player.y - obs.y;
+        if (Math.hypot(dx, dy) < player.size + obs.size) {
+          gameOver = true;
+        }
+      }
+
+      const cdx = player.x - coin.x;
+      const cdy = player.y - coin.y;
+      if (Math.hypot(cdx, cdy) < player.size + coin.size) {
+        score += 10;
+        scoreEl.textContent = score;
+        coin = {
+          x: Math.random() * 540 + 30,
+          y: Math.random() * 340 + 30,
+          size: 12
+        };
+      }
+    }
+
+    function draw() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      ctx.fillStyle = "#facc15";
+      ctx.beginPath();
+      ctx.arc(coin.x, coin.y, coin.size, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = "#38bdf8";
+      ctx.fillRect(player.x - player.size, player.y - player.size, player.size * 2, player.size * 2);
+
+      ctx.fillStyle = "#ef4444";
+      for (const obs of obstacles) {
+        ctx.beginPath();
+        ctx.arc(obs.x, obs.y, obs.size, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      if (gameOver) {
+        ctx.fillStyle = "rgba(0, 0, 0, 0.7)";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.fillStyle = "#ffffff";
+        ctx.font = "28px sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText("Оюн бүттү! Упай: " + score, canvas.width / 2, canvas.height / 2 - 10);
+        ctx.font = "16px sans-serif";
+        ctx.fillText("Кайра баштоо үчүн 'R' баскычын басыңыз", canvas.width / 2, canvas.height / 2 + 25);
+      }
+    }
+
+    function loop() {
+      update();
+      draw();
+      if (!gameOver) {
+        requestAnimationFrame(loop);
+      }
+    }
+
+    loop();
+  </script>
+</body>
+</html>
